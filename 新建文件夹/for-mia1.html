@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Für Mia 💗</title>
+    <!-- 高级衬线字体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-start: #d6eaf8;
+            --bg-end: #e8f4fd;
+            --text-de: #3a5068;
+            --text-cn: #5b7a95;
+            --accent: #7eb8da;
+            --accent-soft: #b8d8ee;
+            --player-bg: rgba(255, 255, 255, 0.25);
+            --shadow: 0 8px 30px rgba(120, 160, 200, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(170deg, #d6eaf8 0%, #eaf4fb 30%, #f0f6fa 60%, #e4f0f8 100%);
+            background-attachment: fixed;
+            min-height: 100vh; min-height: 100dvh;
+            overflow: hidden; position: relative;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none; user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 背景装饰圆点 */
+        .bg-decor {
+            position: fixed; pointer-events: none; z-index: 0;
+            border-radius: 50%;
+            background: rgba(180, 210, 235, 0.25);
+            animation: decorFloat 8s infinite alternate ease-in-out;
+        }
+        .bg-decor:nth-child(1) { width:120px; height:120px; top:-30px; left:-20px; animation-delay:0s; animation-duration:9s; }
+        .bg-decor:nth-child(2) { width:80px; height:80px; top:15%; right:-25px; animation-delay:-3s; animation-duration:7.5s; }
+        .bg-decor:nth-child(3) { width:150px; height:150px; bottom:-40px; left:30%; animation-delay:-5s; animation-duration:10s; }
+        .bg-decor:nth-child(4) { width:60px; height:60px; bottom:20%; right:15%; animation-delay:-2s; animation-duration:6.5s; }
+        @keyframes decorFloat {
+            0% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(18px,-20px) scale(1.12); }
+            66% { transform: translate(-14px,10px) scale(0.92); }
+            100% { transform: translate(8px,-8px) scale(1.05); }
+        }
+
+        /* Canvas 弹球层 */
+        #bounceCanvas {
+            position: fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none;
+        }
+
+        /* 主内容 */
+        .main-layer {
+            position: relative; z-index:2;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height:100vh; min-height:100dvh; padding:1.5rem 1.2rem; pointer-events:auto;
+        }
+
+        /* 情话卡片（默认透明，背景图由JS动态添加） */
+        .love-card {
+            background: rgba(255,255,255,0); /* 默认透明，JS 可能覆盖 */
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+            border-radius: 2.2rem; padding: 2.4rem 2rem 2rem;
+            box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.3);
+            max-width: 420px; width:100%; text-align: center;
+            animation: cardRise 0.9s cubic-bezier(0.22,0.61,0.36,1) forwards;
+            opacity: 0; transform: translateY(28px);
+        }
+        .love-card.visible {
+            animation: cardRise 0.9s cubic-bezier(0.22,0.61,0.36,1) forwards;
+        }
+        @keyframes cardRise { to { opacity:1; transform:translateY(0); } }
+
+        .love-card .de-icon {
+            font-size: 2.8rem; margin-bottom: 0.4rem; display: block;
+            animation: gentleBounce 2.5s infinite ease-in-out;
+        }
+        @keyframes gentleBounce {
+            0%,100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-3px); }
+            80% { transform: translateY(-6px); }
+        }
+
+        .love-card .german-text {
+            font-size: clamp(1.35rem,3.2vw,1.75rem); font-weight: 500;
+            color: var(--text-de); letter-spacing: 0.04em; line-height:1.5;
+            margin-bottom: 0.65rem;
+            font-family: 'Cormorant Garamond','Times New Roman','Songti SC','Noto Serif SC',serif;
+            text-shadow: 0 0 18px rgba(255,255,255,0.9), 0 0 30px rgba(255,255,255,0.6);
+        }
+        .love-card .divider-line {
+            width:50px; height:2px; background:var(--accent-soft);
+            margin:0.7rem auto 0.8rem; border-radius:1px; opacity:0.7;
+        }
+        .love-card .chinese-text {
+            font-size: clamp(0.95rem,2.4vw,1.15rem); font-weight:400;
+            color: var(--text-cn); letter-spacing:0.06em; line-height:1.6;
+            text-shadow: 0 0 16px rgba(255,255,255,0.85), 0 0 28px rgba(255,255,255,0.5);
+        }
+        .love-card .sparkle-row {
+            margin-top:1rem; font-size:0.85rem; color:#a0c4da; letter-spacing:0.1em;
+        }
+
+        /* 音乐播放器 */
+        .music-player {
+            margin-top:1.5rem; background:var(--player-bg);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-radius:3rem; padding:0.7rem 1.3rem 0.7rem 1rem;
+            display:flex; align-items:center; gap:0.8rem;
+            box-shadow:0 4px 18px rgba(120,160,200,0.1);
+            border:1px solid rgba(255,255,255,0.4);
+            max-width:380px; width:90%;
+            animation: cardRise 0.9s cubic-bezier(0.22,0.61,0.36,1) forwards;
+            opacity:0; transform:translateY(28px); animation-delay:0.25s;
+        }
+        .music-player.visible {
+            animation: cardRise 0.9s cubic-bezier(0.22,0.61,0.36,1) forwards; animation-delay:0.25s;
+        }
+        .btn-play {
+            width:44px; height:44px; border-radius:50%; border:none;
+            background:linear-gradient(135deg,#b8d8ee 0%,#8ec5e4 100%);
+            color:#fff; font-size:1.2rem; cursor:pointer; flex-shrink:0;
+            display:flex; align-items:center; justify-content:center;
+            box-shadow:0 3px 10px rgba(130,180,210,0.35);
+            transition:all 0.25s;
+            -webkit-tap-highlight-color:transparent; outline:none;
+        }
+        .btn-play:active { transform:scale(0.9); box-shadow:0 1px 5px rgba(130,180,210,0.25); }
+        .btn-play .play-icon { display:block; margin-left:3px; font-size:1.1rem; }
+        .btn-play .pause-icon { display:none; font-size:1rem; }
+        .btn-play.playing .play-icon { display:none; }
+        .btn-play.playing .pause-icon { display:block; }
+        .player-info { flex:1; min-width:0; }
+        .song-name { font-size:0.85rem; color:#5b7a95; letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+        .progress-bar-wrap { width:100%; height:4px; background:rgba(180,210,235,0.5); border-radius:2px; cursor:pointer; overflow:hidden; }
+        .progress-bar-fill { height:100%; background:linear-gradient(90deg,#b8d8ee,#7eb8da); border-radius:2px; width:0%; transition:width 0.1s linear; }
+        .time-display { font-size:0.7rem; color:#9bb5c9; letter-spacing:0.03em; flex-shrink:0; min-width:32px; text-align:right; }
+
+        /* 开场覆盖层 */
+        .intro-overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%; z-index:100;
+            background:linear-gradient(160deg,#c9e3f5 0%,#dceef9 30%,#e8f4fd 60%,#d4e8f6 100%);
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            transition: transform 0.8s cubic-bezier(0.55,0.06,0.68,0.19), opacity 0.6s ease;
+            transform:translateX(0); opacity:1; pointer-events:auto;
+        }
+        .intro-overlay.slide-out {
+            transform:translateX(105%); opacity:0; pointer-events:none;
+        }
+        .intro-content { text-align:center; display:flex; flex-direction:column; align-items:center; gap:1.3rem; }
+        .intro-line {
+            font-family:'Cormorant Garamond','Times New Roman','Songti SC','Noto Serif SC',serif;
+            font-weight:300; font-size:clamp(1.8rem,7vw,3.2rem); letter-spacing:0.15em;
+            color:#4a7d9e; text-shadow:0 2px 15px rgba(140,190,220,0.5);
+            opacity:0; transform:translateY(25px);
+        }
+        .intro-line.line2 { font-style:italic; color:#7aa8c4; }
+        .intro-line.line3 { font-weight:400; color:#6894b0; }
+        .line1.animate { animation: fadeInUpLine 0.8s ease forwards; }
+        .line2.animate { animation: fadeInUpLine 0.8s ease 0.7s forwards; }
+        .line3.animate { animation: fadeInUpLine 0.8s ease 1.4s forwards; }
+        @keyframes fadeInUpLine { to { opacity:1; transform:translateY(0); } }
+        .intro-skip {
+            margin-top:2.8rem; font-size:0.8rem; color:#9bbdd4; letter-spacing:0.15em;
+            cursor:pointer; padding:0.5rem 1.5rem; border:1px solid rgba(150,190,210,0.5);
+            border-radius:2rem; transition:all 0.3s; background:rgba(255,255,255,0.4);
+            -webkit-tap-highlight-color:transparent;
+        }
+        .intro-skip:hover,.intro-skip:active { background:rgba(255,255,255,0.7); color:#5b8ba8; }
+
+        @media (max-width:380px) {
+            .love-card { padding:1.8rem 1.3rem 1.5rem; border-radius:1.8rem; }
+            .music-player { padding:0.55rem 0.9rem 0.55rem 0.7rem; gap:0.5rem; border-radius:2.5rem; }
+            .btn-play { width:38px; height:38px; font-size:1rem; }
+            .intro-line { font-size:clamp(1.5rem,8vw,2.5rem); }
+        }
+        @media (min-width:768px) {
+            .love-card { max-width:500px; padding:3rem 2.5rem 2.5rem; }
+            .music-player { max-width:440px; }
+            .intro-line { font-size:3.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景装饰圆点 -->
+    <div class="bg-decor"></div><div class="bg-decor"></div><div class="bg-decor"></div><div class="bg-decor"></div>
+
+    <!-- 弹球 Canvas -->
+    <canvas id="bounceCanvas"></canvas>
+
+    <!-- 主内容 -->
+    <div class="main-layer" id="mainLayer">
+        <div class="love-card" id="loveCard">
+            <span class="de-icon">💗</span>
+            <p class="german-text" id="germanText"></p>
+            <div class="divider-line"></div>
+            <p class="chinese-text" id="chineseText"></p>
+            <div class="sparkle-row">✦ ✦ ✦</div>
+        </div>
+
+        <div class="music-player" id="musicPlayer">
+            <button class="btn-play" id="btnPlay" aria-label="播放音乐">
+                <span class="play-icon">▶</span><span class="pause-icon">⏸</span>
+            </button>
+            <div class="player-info">
+                <div class="song-name" id="songNameDisplay">🎵 你的歌</div>
+                <div class="progress-bar-wrap" id="progressWrap">
+                    <div class="progress-bar-fill" id="progressFill"></div>
+                </div>
+            </div>
+            <span class="time-display" id="timeDisplay">00:00</span>
+        </div>
+    </div>
+
+    <!-- 开场覆盖层 -->
+    <div class="intro-overlay" id="introOverlay">
+        <div class="intro-content" id="introContent">
+            <p class="intro-line line1">Für Mia</p>
+            <p class="intro-line line2">My one and only</p>
+            <p class="intro-line line3">我会永远爱你</p>
+        </div>
+        <div class="intro-skip" id="introSkip">轻触跳过 →</div>
+    </div>
+
+    <audio id="bgAudio" preload="auto" loop>
+        <source src="your-song.mp3" type="audio/mpeg">
+        你的浏览器不支持音频播放哦～
+    </audio>
+
+    <script>
+    (function() {
+        // ====================== ★ 你的专属配置 ★ ======================
+        const CONFIG = {
+            // 情话内容（德语 & 中文）
+            germanText: 'Ich verrate keine Wünsche – aber jedes Mal, wenn ich die Augen schließe, wiederhole ich deinen Namen.',
+            chineseText: '我从不说自己的愿望——但每次闭眼，我都在重复你的名字。',
+
+            // 歌曲名称（显示在播放器上）
+            songName: '白羊',
+
+            // 音乐文件路径（把 mp3 放在同文件夹下，这里写文件名）
+            audioSrc: '徐秉龙,沈以诚 - 白羊-55b21d184111.mp3',
+
+            // 弹球头像照片路径（女朋友大头照，也是同文件夹下）
+            photoSrc: '1.jpg',
+
+            // 弹球数量 & 大小范围（直径像素）
+            ballCount: 18,
+            ballSizeMin: 55,
+            ballSizeMax: 75,
+
+            // 情话卡片背景合照（可选）
+            // 如果有合照，把路径写在这里（如 'us.jpg'），否则留空 '' 就是完全透明
+            cardBgImage: 'beijing1.jpg',
+        };
+        // ============================================================
+
+        // -------- 应用文本配置 --------
+        document.getElementById('germanText').textContent = CONFIG.germanText;
+        document.getElementById('chineseText').textContent = CONFIG.chineseText;
+        document.getElementById('songNameDisplay').textContent = CONFIG.songName;
+
+        // -------- 应用卡片背景（合照） --------
+        const loveCard = document.getElementById('loveCard');
+        if (CONFIG.cardBgImage && CONFIG.cardBgImage.trim() !== '') {
+            loveCard.style.background = `linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.7)), url('${CONFIG.cardBgImage}') center/contain no-repeat`;
+            loveCard.style.backdropFilter = 'none';
+            loveCard.style.webkitBackdropFilter = 'none';
+        } else {
+            loveCard.style.background = 'rgba(255,255,255,0)';
+        }
+
+        // -------- 音频设置 --------
+        const bgAudio = document.getElementById('bgAudio');
+        if (CONFIG.audioSrc !== 'your-song.mp3') {
+            bgAudio.querySelector('source').src = CONFIG.audioSrc;
+            bgAudio.load();
+        }
+
+        // -------- 开场动画逻辑 --------
+        const introOverlay = document.getElementById('introOverlay');
+        const introSkip = document.getElementById('introSkip');
+        const musicPlayer = document.getElementById('musicPlayer');
+        const lines = document.querySelectorAll('.intro-line');
+        let introHidden = false;
+
+        function startIntroAnimation() {
+            lines.forEach(line => line.classList.add('animate'));
+            // 最后一行动画结束约在1.4s延迟+0.8s时长=2.2s，再等3秒 → 5.2秒后隐藏
+            return setTimeout(hideIntro, 5200);
+        }
+        let autoTimer = startIntroAnimation();
+
+        function hideIntro() {
+            if (introHidden) return;
+            introHidden = true;
+            clearTimeout(autoTimer);
+            introOverlay.classList.add('slide-out');
+            setTimeout(() => {
+                loveCard.classList.add('visible');
+                musicPlayer.classList.add('visible');
+            }, 300);
+            introOverlay.addEventListener('transitionend', function handler() {
+                introOverlay.removeEventListener('transitionend', handler);
+                introOverlay.style.display = 'none';
+            }, { once: true });
+        }
+
+        introSkip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            hideIntro();
+        });
+        introOverlay.addEventListener('click', (e) => {
+            if (e.target === introOverlay) hideIntro();
+        });
+
+        // -------- 音乐播放器逻辑 --------
+        const btnPlay = document.getElementById('btnPlay');
+        const progressFill = document.getElementById('progressFill');
+        const progressWrap = document.getElementById('progressWrap');
+        const timeDisplay = document.getElementById('timeDisplay');
+        let isPlaying = false;
+        let audioPlayAttempted = false;
+
+        function formatTime(sec) {
+            if (isNaN(sec) || sec < 0) return '00:00';
+            const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+            return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+        }
+        function updateProgress() {
+            if (bgAudio.duration && isFinite(bgAudio.duration)) {
+                const pct = (bgAudio.currentTime / bgAudio.duration) * 100;
+                progressFill.style.width = pct + '%';
+                timeDisplay.textContent = formatTime(bgAudio.currentTime);
+            }
+        }
+        function togglePlay() {
+            if (!audioPlayAttempted) {
+                if (CONFIG.audioSrc) {
+                    bgAudio.querySelector('source').src = CONFIG.audioSrc;
+                    bgAudio.load();
+                }
+                audioPlayAttempted = true;
+            }
+            if (isPlaying) {
+                bgAudio.pause();
+                isPlaying = false;
+                btnPlay.classList.remove('playing');
+            } else {
+                const playPromise = bgAudio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        isPlaying = true;
+                        btnPlay.classList.add('playing');
+                    }).catch(() => {
+                        alert('💗 音乐文件未找到，请检查路径：' + CONFIG.audioSrc);
+                    });
+                }
+            }
+        }
+        btnPlay.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
+        bgAudio.addEventListener('timeupdate', updateProgress);
+        bgAudio.addEventListener('ended', () => {
+            isPlaying = false;
+            btnPlay.classList.remove('playing');
+            progressFill.style.width = '0%';
+            timeDisplay.textContent = '00:00';
+        });
+        bgAudio.addEventListener('loadedmetadata', () => {
+            timeDisplay.textContent = formatTime(bgAudio.duration || 0);
+        });
+        bgAudio.addEventListener('error', () => {
+            isPlaying = false;
+            btnPlay.classList.remove('playing');
+        });
+        progressWrap.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!bgAudio.duration || !isFinite(bgAudio.duration)) return;
+            const rect = progressWrap.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            bgAudio.currentTime = Math.max(0, Math.min(bgAudio.duration, pct * bgAudio.duration));
+            updateProgress();
+        });
+
+        // -------- 物理弹球 Canvas --------
+        const canvas = document.getElementById('bounceCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let balls = [];
+        let photoImage = null, photoLoaded = false, animationId;
+
+        class Ball {
+            constructor(x, y, radius, vx, vy) {
+                this.x = x; this.y = y; this.radius = radius; this.vx = vx; this.vy = vy;
+                this.borderWidth = 2.5; this.borderColor = 'rgba(255,255,255,0.9)';
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                if (this.x - this.radius < 0) { this.x = this.radius; this.vx = Math.abs(this.vx); }
+                if (this.x + this.radius > width) { this.x = width - this.radius; this.vx = -Math.abs(this.vx); }
+                if (this.y - this.radius < 0) { this.y = this.radius; this.vy = Math.abs(this.vy); }
+                if (this.y + this.radius > height) { this.y = height - this.radius; this.vy = -Math.abs(this.vy); }
+                this.vx *= 0.9998; this.vy *= 0.9998;
+                const minSpeed = 0.35, speed = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
+                if (speed < minSpeed && speed > 0) {
+                    const scale = minSpeed / speed;
+                    this.vx *= scale; this.vy *= scale;
+                }
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.shadowColor = 'rgba(100,140,170,0.3)'; ctx.shadowBlur = 8;
+                ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 3;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.closePath();
+                if (photoLoaded && photoImage) {
+                    ctx.clip();
+                    const sz = Math.min(photoImage.width, photoImage.height);
+                    const sx = (photoImage.width - sz)/2, sy = (photoImage.height - sz)/2;
+                    ctx.drawImage(photoImage, sx, sy, sz, sz, this.x-this.radius, this.y-this.radius, this.radius*2, this.radius*2);
+                } else {
+                    const grad = ctx.createRadialGradient(this.x-this.radius*0.3, this.y-this.radius*0.3, this.radius*0.1, this.x, this.y, this.radius);
+                    grad.addColorStop(0,'#fddde6'); grad.addColorStop(0.5,'#f8c8d6'); grad.addColorStop(1,'#e8b4c4');
+                    ctx.fillStyle = grad; ctx.fill();
+                }
+                ctx.restore(); ctx.save();
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.closePath();
+                ctx.strokeStyle = this.borderColor; ctx.lineWidth = this.borderWidth;
+                ctx.shadowColor = 'rgba(255,255,255,0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+                ctx.stroke();
+                ctx.beginPath(); ctx.arc(this.x-this.radius*0.28, this.y-this.radius*0.3, this.radius*0.18, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function handleCollision(a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y, dist = Math.sqrt(dx*dx + dy*dy);
+            const minDist = a.radius + b.radius;
+            if (dist >= minDist || dist < 0.001) return;
+            const nx = dx/dist, ny = dy/dist;
+            const dvn = (a.vx - b.vx)*nx + (a.vy - b.vy)*ny;
+            if (dvn <= 0) return;
+            a.vx -= dvn*nx; a.vy -= dvn*ny;
+            b.vx += dvn*nx; b.vy += dvn*ny;
+            const overlap = minDist - dist;
+            a.x -= overlap/2 * nx; a.y -= overlap/2 * ny;
+            b.x += overlap/2 * nx; b.y += overlap/2 * ny;
+        }
+
+        function createBalls() {
+            balls = [];
+            const count = CONFIG.ballCount, minR = CONFIG.ballSizeMin/2, maxR = CONFIG.ballSizeMax/2;
+            for (let i=0; i<count; i++) {
+                let placed = false;
+                for (let att=0; att<200; att++) {
+                    const radius = minR + Math.random()*(maxR-minR);
+                    const margin = radius + 8;
+                    const x = margin + Math.random()*(width - margin*2);
+                    const y = margin + Math.random()*(height - margin*2);
+                    const speed = 0.6 + Math.random()*1.8;
+                    const angle = Math.random()*Math.PI*2;
+                    const test = new Ball(x, y, radius, Math.cos(angle)*speed, Math.sin(angle)*speed);
+                    let overlap = false;
+                    for (const b of balls) {
+                        const dx = test.x - b.x, dy = test.y - b.y;
+                        if (Math.sqrt(dx*dx+dy*dy) < test.radius + b.radius + 6) { overlap=true; break; }
+                    }
+                    if (!overlap) { balls.push(test); placed=true; break; }
+                }
+                if (!placed) {
+                    const radius = minR + Math.random()*(maxR-minR);
+                    const margin = radius + 5;
+                    const x = margin + Math.random()*(width - margin*2);
+                    const y = margin + Math.random()*(height - margin*2);
+                    const speed = 0.8 + Math.random()*1.5;
+                    const angle = Math.random()*Math.PI*2;
+                    balls.push(new Ball(x, y, radius, Math.cos(angle)*speed, Math.sin(angle)*speed));
+                }
+            }
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth; height = window.innerHeight;
+            canvas.width = width; canvas.height = height;
+            balls.forEach(b => {
+                b.x = Math.max(b.radius, Math.min(width - b.radius, b.x));
+                b.y = Math.max(b.radius, Math.min(height - b.radius, b.y));
+            });
+        }
+
+        function loadPhoto() {
+            if (!CONFIG.photoSrc || CONFIG.photoSrc === 'mia-photo.jpg') { photoLoaded = false; return; }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => { photoImage = img; photoLoaded = true; };
+            img.onerror = () => { photoLoaded = false; };
+            img.src = CONFIG.photoSrc;
+        }
+
+        function animate() {
+            ctx.clearRect(0,0,width,height);
+            balls.forEach(b => b.update());
+            for (let i=0; i<balls.length; i++)
+                for (let j=i+1; j<balls.length; j++)
+                    handleCollision(balls[i], balls[j]);
+            balls.forEach(b => b.draw(ctx));
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function initCanvas() {
+            resizeCanvas();
+            if (balls.length === 0) createBalls();
+            if (!animationId) animate();
+        }
+
+        window.addEventListener('resize', () => {
+            clearTimeout(window._resizeTimer);
+            window._resizeTimer = setTimeout(() => {
+                resizeCanvas();
+                if (balls.length < CONFIG.ballCount) {
+                    const needed = CONFIG.ballCount - balls.length, minR = CONFIG.ballSizeMin/2, maxR = CONFIG.ballSizeMax/2;
+                    for (let i=0; i<needed; i++) {
+                        const radius = minR+Math.random()*(maxR-minR);
+                        const margin = radius+8;
+                        const x = margin+Math.random()*(width-margin*2);
+                        const y = margin+Math.random()*(height-margin*2);
+                        const speed = 0.6+Math.random()*1.8, angle = Math.random()*Math.PI*2;
+                        balls.push(new Ball(x,y,radius, Math.cos(angle)*speed, Math.sin(angle)*speed));
+                    }
+                }
+            }, 300);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { if (animationId) { cancelAnimationFrame(animationId); animationId=null; } }
+            else { if (!animationId) animate(); }
+        });
+
+        // 启动一切
+        loadPhoto();
+        initCanvas();
+        timeDisplay.textContent = '00:00';
+        if (bgAudio.duration && isFinite(bgAudio.duration)) timeDisplay.textContent = formatTime(bgAudio.duration);
+
+        console.log('💗 Für Mia – 页面已就绪');
+    })();
+    </script>
+</body>
+</html>
